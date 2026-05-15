@@ -12,7 +12,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
-from torch.cuda.amp import GradScaler, autocast
+from torch.amp import GradScaler, autocast
 
 from src.model import CPARSegModel
 from src.loss import SegmentationLoss, CPARLoss
@@ -48,12 +48,12 @@ def train_one_epoch(model, dataloader, seg_loss_fn, cpar_loss_fn, optimizer,
     prompt_dropout = config.get("prompt_dropout", 0.0)
 
     for batch in dataloader:
-        image = batch["image"].to(device)
-        mask = batch["mask"].to(device)
-        point = batch["point"].to(device)
-        box = batch["box"].to(device)
+        image = batch["image"].float().to(device)
+        mask = batch["mask"].float().to(device)
+        point = batch["point"].float().to(device)
+        box = batch["box"].float().to(device)
         text_labels = batch["text_label"]
-        has_target = batch["has_target"].to(device)
+        has_target = batch["has_target"].float().to(device)
 
         # Skip samples without target
         valid = has_target > 0
@@ -69,7 +69,7 @@ def train_one_epoch(model, dataloader, seg_loss_fn, cpar_loss_fn, optimizer,
 
         optimizer.zero_grad()
 
-        with autocast():
+        with autocast("cuda"):
             logits_all = []
             seg_loss_total = torch.tensor(0.0, device=device)
 
@@ -124,12 +124,12 @@ def evaluate(model, dataloader, device, text_encoder=None):
     results = {"point": [], "box": [], "text": []}
 
     for batch in dataloader:
-        image = batch["image"].to(device)
-        mask = batch["mask"].to(device)
-        point = batch["point"].to(device)
-        box = batch["box"].to(device)
+        image = batch["image"].float().to(device)
+        mask = batch["mask"].float().to(device)
+        point = batch["point"].float().to(device)
+        box = batch["box"].float().to(device)
         text_labels = batch["text_label"]
-        has_target = batch["has_target"].to(device)
+        has_target = batch["has_target"].float().to(device)
 
         valid = has_target > 0
         if valid.sum() == 0:
@@ -222,7 +222,7 @@ def main():
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(
         optimizer, T_max=config["epochs"]
     )
-    scaler = GradScaler()
+    scaler = GradScaler("cuda")
 
     # Training loop
     save_dir = Path(config.get("save_dir", "checkpoints")) / config["exp_name"]
