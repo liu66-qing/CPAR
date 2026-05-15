@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+checkpoints/
+wandb/
+*.egg-info/
+dist/
+build/
+.DS_Store
+data/
+*.nii.gz

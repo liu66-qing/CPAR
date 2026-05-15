@@ -1,0 +1,23 @@
+{
+    "exp_name": "cpar_btcv_100pct",
+    "dataset": "btcv",
+    "data_dir": "/data/medical",
+    "label_fraction": 1.0,
+    "batch_size": 2,
+    "epochs": 200,
+    "lr": 1e-4,
+    "weight_decay": 1e-5,
+    "base_channels": 32,
+    "num_levels": 4,
+    "prompt_dim": 256,
+    "num_prompt_tokens": 4,
+    "text_embed_dim": 512,
+    "patch_size": [96, 96, 96],
+    "prompt_types": ["point", "box", "text"],
+    "lambda_cpar": 1.0,
+    "temperature": 1.0,
+    "prompt_dropout": 0.2,
+    "eval_every": 10,
+    "save_dir": "checkpoints",
+    "seed": 42
+}
