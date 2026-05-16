@@ -151,6 +151,22 @@ class MedSegDataset(Dataset):
     def _random_crop(self, image, mask):
         shape = image.shape
         crop = self.patch_size
+        # Pad if volume is smaller than patch size
+        pad_widths = []
+        needs_pad = False
+        for i in range(len(crop)):
+            if shape[i] < crop[i]:
+                pad_before = (crop[i] - shape[i]) // 2
+                pad_after = crop[i] - shape[i] - pad_before
+                pad_widths.append((pad_before, pad_after))
+                needs_pad = True
+            else:
+                pad_widths.append((0, 0))
+        if needs_pad:
+            image = np.pad(image, pad_widths, mode='constant', constant_values=0)
+            mask = np.pad(mask, pad_widths, mode='constant', constant_values=0)
+            shape = image.shape
+
         target_coords = np.argwhere(mask > 0)
         if len(target_coords) > 0:
             center = target_coords[np.random.randint(len(target_coords))]

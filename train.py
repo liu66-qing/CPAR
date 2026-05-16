@@ -73,11 +73,18 @@ def train_one_epoch(model, dataloader, seg_loss_fn, cpar_loss_fn, optimizer,
             logits_all = []
             seg_loss_total = torch.tensor(0.0, device=device)
 
+            # Decide which prompts to use (ensure >=2 when CPAR active)
+            active_types = []
             for ptype in prompt_types:
-                # Prompt dropout: randomly skip this prompt type
                 if prompt_dropout > 0 and random.random() < prompt_dropout:
                     continue
+                active_types.append(ptype)
+            if use_cpar and len(active_types) < 2:
+                active_types = random.sample(prompt_types, 2)
+            if len(active_types) == 0:
+                active_types = [random.choice(prompt_types)]
 
+            for ptype in active_types:
                 if ptype == "point":
                     logits = model(image, "point", point)
                 elif ptype == "box":
@@ -89,9 +96,6 @@ def train_one_epoch(model, dataloader, seg_loss_fn, cpar_loss_fn, optimizer,
 
                 seg_loss_total = seg_loss_total + seg_loss_fn(logits, mask)
                 logits_all.append(logits)
-
-            if len(logits_all) == 0:
-                continue
 
             seg_loss_total = seg_loss_total / len(logits_all)
 
